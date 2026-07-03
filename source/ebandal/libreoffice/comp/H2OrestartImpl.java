@@ -290,11 +290,12 @@ public final class H2OrestartImpl extends WeakBase implements ebandal.libreoffic
         WriterContext.setActiveContext(writerContext);
         try {
             writerContext.open(file, detectedFileExt);
-        } catch (HwpDetectException | IOException | CompoundDetectException | NotImplementedException | CompoundParseException | DataFormatException | HwpParseException  e) {
-            log.severe(e.getMessage());
-            e.printStackTrace();
-        } catch (OwpmlParseException | ParserConfigurationException | SAXException e) {
-            e.printStackTrace();
+        } catch (Throwable e) {
+            // [PATCH] 어떤 예외든 풀스택으로 로그에 남기고 import 실패(false)를 반환한다.
+            log.log(java.util.logging.Level.SEVERE, "[PATCH] writerContext.open failed", e);
+            // 아래 두 번째 try 의 finally 가 실행되지 않는 경로이므로 여기서 직접 정리한다.
+            WriterContext.clearActiveContext();
+            return false;
         }
 
         // 화면 갱신 suspend
@@ -337,7 +338,12 @@ public final class H2OrestartImpl extends WeakBase implements ebandal.libreoffic
             	HwpCallback callback = new HwpCallback();
 
                 for (HwpParagraph para: section.paraList) {
-                    HwpRecurs.printParaRecurs(writerContext, writerContext, para, callback, 1);
+                    try {
+                        HwpRecurs.printParaRecurs(writerContext, writerContext, para, callback, 1);
+                    } catch (Throwable t) {
+                        // [PATCH] 한 문단의 오류가 문서 전체 변환을 중단시키지 않도록 격리한다.
+                        log.log(java.util.logging.Level.SEVERE, "[PATCH] skip paragraph on error", t);
+                    }
                 }
                 // context.mMyDocument.unlockControllers();
             }
@@ -347,8 +353,9 @@ public final class H2OrestartImpl extends WeakBase implements ebandal.libreoffic
 
             // 화면 갱신 resume
             // writerContext.mMyDocument.unlockControllers();
-        } catch (HwpDetectException | HwpParseException e) {
-            e.printStackTrace();
+        } catch (Throwable e) {
+            // [PATCH] 모델 구축 중 예외(런타임 예외 포함)를 로그로 남기고, 구축된 내용까지로 계속 진행한다.
+            log.log(java.util.logging.Level.SEVERE, "[PATCH] model build failed", e);
         } finally {
             WriterContext.clearActiveContext();
         }
