@@ -382,17 +382,21 @@ public class ConvTable {
         frameBorder.OuterLineWidth = 0;
         frameBorder.LineDistance = 0;
         frameBorder.LineWidth = 0;
-        frameProps.setPropertyValue("TopBorder", frameBorder);
-        frameProps.setPropertyValue("BottomBorder", frameBorder);
-        frameProps.setPropertyValue("LeftBorder", frameBorder);
-        frameProps.setPropertyValue("RightBorder", frameBorder);
-        // margin 0으로
-        frameProps.setPropertyValue("LeftMargin", 0);
-        frameProps.setPropertyValue("RightMargin", 0);
-        frameProps.setPropertyValue("TopMargin", 0);
-        frameProps.setPropertyValue("BottomMargin", 0);
-        // 안쪽여백을 0으로...
-        frameProps.setPropertyValue("BorderDistance", 0);
+        try {   // [PATCH] 프레임 테두리/여백 속성도 미지원 시 import 전체 중단을 막도록 방어.
+            frameProps.setPropertyValue("TopBorder", frameBorder);
+            frameProps.setPropertyValue("BottomBorder", frameBorder);
+            frameProps.setPropertyValue("LeftBorder", frameBorder);
+            frameProps.setPropertyValue("RightBorder", frameBorder);
+            // margin 0으로
+            frameProps.setPropertyValue("LeftMargin", 0);
+            frameProps.setPropertyValue("RightMargin", 0);
+            frameProps.setPropertyValue("TopMargin", 0);
+            frameProps.setPropertyValue("BottomMargin", 0);
+            // 안쪽여백을 0으로...
+            frameProps.setPropertyValue("BorderDistance", 0);
+        } catch (Throwable e) {
+            e.printStackTrace();
+        }
 
         XText xText = wContext.mTextCursor.getText();
         xText.insertTextContent(wContext.mTextCursor, xFrame, false);
@@ -1018,7 +1022,8 @@ public class ConvTable {
             if (active != null) {
                 active.registerShapeZOrder(xPropSet, shape.zOrder);
             }
-        } catch (UnknownPropertyException | PropertyVetoException  | WrappedTargetException e) {
+        } catch (Throwable e) {   // [PATCH] 미지원 UNO 속성(예: SurroundContour) 설정 예외가
+                                  // 표/import 전체를 중단시키지 않도록 방어.
             e.printStackTrace();
         }
     }
