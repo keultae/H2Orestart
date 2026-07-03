@@ -339,7 +339,9 @@ public class WriterContext implements IContext {
             {
                 docInfo = hwp.getDocInfo();
                 ArrayList<String> keyList = new ArrayList<String>(docInfo.binDataList.keySet());
-                String key = keyList.get(Integer.parseInt(id));
+                int __idx = Integer.parseInt(id);
+                if (__idx < 0 || __idx >= keyList.size()) return null;   // [PATCH] 범위 밖 BinData 참조 방어
+                String key = keyList.get(__idx);
                 HwpRecord_BinData binData = (HwpRecord_BinData) docInfo.binDataList.get(key);
                 if (binData != null) {
                     if (binData.type == Type.LINK) {
@@ -387,7 +389,9 @@ public class WriterContext implements IContext {
             {
                 docInfo = hwp.getDocInfo();
                 ArrayList<String> keyList = new ArrayList<String>(docInfo.binDataList.keySet());
-                String key = keyList.get(Integer.parseInt(id));
+                int __idx = Integer.parseInt(id);
+                if (__idx < 0 || __idx >= keyList.size()) return null;   // [PATCH] 범위 밖 BinData 참조 방어
+                String key = keyList.get(__idx);
                 binData = (HwpRecord_BinData) docInfo.binDataList.get(key);
             }
             break;

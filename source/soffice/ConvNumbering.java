@@ -471,34 +471,39 @@ public class ConvNumbering {
                     } else {
                         // GraphicBitmap 전달하는 것이 동작하지 않는다. 해결될때까지 GraphicURL 전달하는 방식으로 유지한다.
                         int binId = Integer.parseInt(bullet.binItemRefID)-1;
-                        byte[] imageAsByteArray = wContext.getBinBytes(String.valueOf(binId));
-                        try (ByteArrayInputStream bis = new ByteArrayInputStream(imageAsByteArray)) {
-                            BufferedImage originalImage = ImageIO.read(bis);
-                            // emf, wmf 포맷은 ImageIO로는 읽지 못함
-                            if (originalImage != null) {
-                                int imgWidth = originalImage.getWidth();
-                                int imgHeight = originalImage.getHeight();
+                        byte[] imageAsByteArray = binId >= 0 ? wContext.getBinBytes(String.valueOf(binId)) : null;  // [PATCH] 이미지 없는 글머리표 방어
+                        if (imageAsByteArray != null) {
+                            try (ByteArrayInputStream bis = new ByteArrayInputStream(imageAsByteArray)) {
+                                BufferedImage originalImage = ImageIO.read(bis);
+                                // emf, wmf 포맷은 ImageIO로는 읽지 못함
+                                if (originalImage != null) {
+                                    int imgWidth = originalImage.getWidth();
+                                    int imgHeight = originalImage.getHeight();
                                 
-                                String imageExtractPath = wContext.getBinFilename(String.valueOf(binId));
-                                Path homeDir = wContext.userHomeDir;
-                                path = Files.createTempFile(homeDir, "H2O_IMG_", "_" + imageExtractPath);
-                                URL url = path.toFile().toURI().toURL();
-                                String urlString = url.toExternalForm();
-                                ImageIO.write(originalImage, "png", path.toFile());
+                                    String imageExtractPath = wContext.getBinFilename(String.valueOf(binId));
+                                    Path homeDir = wContext.userHomeDir;
+                                    path = Files.createTempFile(homeDir, "H2O_IMG_", "_" + imageExtractPath);
+                                    URL url = path.toFile().toURI().toURL();
+                                    String urlString = url.toExternalForm();
+                                    ImageIO.write(originalImage, "png", path.toFile());
     
-                                newProps[newProps.length-3] = new PropertyValue();
-                                newProps[newProps.length-3].Name = "GraphicSize";
-                                newProps[newProps.length-3].Value = new Size(imgWidth*10, imgHeight*10);
-                                newProps[newProps.length-2] = new PropertyValue();
-                                newProps[newProps.length-2].Name = "GraphicURL";	// "GraphicBitmap"
-                                newProps[newProps.length-2].Value = urlString;		// myBitmap;
-                                newProps[newProps.length-1] = new PropertyValue();
-                                newProps[newProps.length-1].Name = "VertOrient";
-                                newProps[newProps.length-1].Value = VertOrientation.LINE_CENTER;
-                                newPropsReady = true;
+                                    newProps[newProps.length-3] = new PropertyValue();
+                                    newProps[newProps.length-3].Name = "GraphicSize";
+                                    newProps[newProps.length-3].Value = new Size(imgWidth*10, imgHeight*10);
+                                    newProps[newProps.length-2] = new PropertyValue();
+                                    newProps[newProps.length-2].Name = "GraphicURL";	// "GraphicBitmap"
+                                    newProps[newProps.length-2].Value = urlString;		// myBitmap;
+                                    newProps[newProps.length-1] = new PropertyValue();
+                                    newProps[newProps.length-1].Name = "VertOrient";
+                                    newProps[newProps.length-1].Value = VertOrientation.LINE_CENTER;
+                                    newPropsReady = true;
+                                }
+                            } catch (IOException e) {
+                            	e.printStackTrace();
                             }
-                        } catch (IOException e) {
-                        	e.printStackTrace();
+                        } else {
+                            // [PATCH] binItemRefID가 0(이미지 없음)이거나 BinData 범위 밖인 글머리표는 이미지 처리를 건너뛴다.
+                            log.warning("[PATCH] skip bullet image: no BinData for binItemRefID=" + bullet.binItemRefID);
                         }
                     }
                 }
